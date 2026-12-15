@@ -14,9 +14,9 @@ import seaborn as sns
 
 import pandas as pd
 
-def render_chart():
+def render_chart(container):
     figure = plt.gcf()
-    st.pyplot(figure)
+    container.pyplot(figure)
     plt.close(figure)
 
 
@@ -50,7 +50,11 @@ yearly_totals = cleaned_df[year_cols].sum()
 years = [int(year) for year in yearly_totals.index]
 values = yearly_totals.values
 
-st.header("Historical fertilizer use")
+history_tab, classification_tab, forecasts_tab = st.tabs(
+    ["Historical fertilizer use", "Classification models", "Forecasts for 2026-2030"]
+)
+annual_chart, trend_chart = history_tab.columns(2)
+grade_charts = history_tab.container()
 
 # Plot a bar chart showing descriptive analytics over the years
 plt.figure(figsize=(12, 6))
@@ -60,7 +64,7 @@ plt.xlabel("Year", fontsize=12)
 plt.ylabel("Total Fertilizer Amount", fontsize=12)
 plt.xticks(rotation=45)
 plt.tight_layout()
-render_chart()
+render_chart(annual_chart)
 
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -135,7 +139,7 @@ ax2.set_title("Distribution Within Minor Grades (Excluding Grade 1)", fontsize=1
 
 plt.suptitle("Comprehensive Fertilizer Distribution Analysis (2003-2025)", fontsize=16, fontweight='bold', y=1.02)
 plt.tight_layout()
-render_chart()
+render_chart(grade_charts)
 
 # Create the scatterplot
 plt.figure(figsize=(12, 6))
@@ -149,7 +153,7 @@ plt.ylabel("Total Fertilizer Amount", fontsize=12)
 plt.grid(True, linestyle='--', alpha=0.5)
 plt.xticks(years, rotation=45)
 plt.tight_layout()
-render_chart()
+render_chart(trend_chart)
 
 import numpy as np
 import pandas as pd
@@ -158,8 +162,6 @@ import seaborn as sns
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import confusion_matrix, roc_curve, auc, classification_report
-
-st.header("Classification models")
 
 # Prepare features (X = Years) and binary target (y = 1 if above median, 0 otherwise)
 X_cls = np.array(years).reshape(-1, 1)
@@ -170,7 +172,12 @@ y_cls = np.array([1 if val > median_value else 0 for val in values])
 scaler = StandardScaler()
 X_cls_scaled = scaler.fit_transform(X_cls)
 
-st.caption(f"Historical median: {median_value:,.2f} | Low: {sum(y_cls == 0)} years | High: {sum(y_cls == 1)} years")
+classification_tab.caption(f"Historical median: {median_value:,.2f} | Low: {sum(y_cls == 0)} years | High: {sum(y_cls == 1)} years")
+
+classifier_comparison = classification_tab.container()
+logistic_tab, forest_tab, svm_tab, boosting_tab = classification_tab.tabs(
+    ["Logistic Regression", "Random Forest", "Support Vector Machine", "Gradient Boosting"]
+)
 
 from sklearn.linear_model import LogisticRegression
 
@@ -208,7 +215,7 @@ ax[1].set_title('Logistic Regression ROC Curve', fontsize=12, fontweight='bold')
 ax[1].legend(loc="lower right")
 
 plt.tight_layout()
-render_chart()
+render_chart(logistic_tab)
 
 from sklearn.ensemble import RandomForestClassifier
 
@@ -246,7 +253,7 @@ ax[1].set_title('Random Forest ROC Curve', fontsize=12, fontweight='bold')
 ax[1].legend(loc="lower right")
 
 plt.tight_layout()
-render_chart()
+render_chart(forest_tab)
 
 from sklearn.svm import SVC
 
@@ -284,7 +291,7 @@ ax[1].set_title('SVM ROC Curve', fontsize=12, fontweight='bold')
 ax[1].legend(loc="lower right")
 
 plt.tight_layout()
-render_chart()
+render_chart(svm_tab)
 
 from sklearn.ensemble import GradientBoostingClassifier
 
@@ -322,7 +329,7 @@ ax[1].set_title('Gradient Boosting ROC Curve', fontsize=12, fontweight='bold')
 ax[1].legend(loc="lower right")
 
 plt.tight_layout()
-render_chart()
+render_chart(boosting_tab)
 
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
 import pandas as pd
@@ -355,9 +362,9 @@ for name, pred, prob in models_data:
 
 # Create and display comparison DataFrame
 comparison_df = pd.DataFrame(model_evals)
-st.subheader("Classifier comparison")
-st.caption("Scores measure fit on the historical years used for training.")
-st.dataframe(comparison_df, hide_index=True)
+classifier_comparison.subheader("Classifier comparison")
+classifier_comparison.caption("Scores measure fit on the historical years used for training.")
+classifier_comparison.dataframe(comparison_df, hide_index=True)
 
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -373,7 +380,7 @@ from sklearn.svm import SVR
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-st.header("Forecasts for 2026-2030")
+forecast_chart, regression_fit = forecasts_tab.columns([3, 2])
 
 # 1. Prepare data (X = Year, y = Total Fertilizer Amount)
 X = np.array(years).reshape(-1, 1)
@@ -433,9 +440,9 @@ for name, model in models.items():
 
 # Display model performance comparison table
 metrics_df = pd.DataFrame(evaluation_results)
-st.subheader("Regression fit on historical data")
-st.caption("Forecast accuracy was not evaluated.")
-st.dataframe(metrics_df, hide_index=True)
+regression_fit.subheader("Regression fit on historical data")
+regression_fit.caption("Forecast accuracy was not evaluated.")
+regression_fit.dataframe(metrics_df, hide_index=True)
 
 # 5. Visualize the predictions and future forecasts from all 4 models
 plt.figure(figsize=(15, 8))
@@ -460,4 +467,4 @@ plt.xticks(list(years) + list(range(2026, 2031)), rotation=45)
 plt.grid(True, linestyle=':', alpha=0.6)
 plt.legend(fontsize=12, loc='upper left')
 plt.tight_layout()
-render_chart()
+render_chart(forecast_chart)
